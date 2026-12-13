@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Netflix Binge Dash</title>
+    <!-- Load Tailwind CSS for layout and utility classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Tone.js for synthesized retro-cinematic sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Load Google Fonts: Bebas Neue for the iconic Netflix title look & Inter for UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --netflix-red: #E50914;
+            --netflix-red-hover: #F40612;
+            --netflix-dark: #141414;
+            --netflix-card: #1F1F1F;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--netflix-dark);
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-netflix {
+            font-family: 'Bebas Neue', cursive;
+            letter-spacing: 2px;
+        }
+
+        /* Glowing Netflix Red Shadow */
+        .netflix-glow {
+            box-shadow: 0 0 25px rgba(229, 9, 20, 0.5);
+        }
+
+        .netflix-text-glow {
+            text-shadow: 0 0 15px rgba(229, 9, 20, 0.8);
+        }
+
+        /* Custom Arcade Button Styling */
+        .btn-netflix {
+            background: linear-gradient(180deg, #F40612 0%, #B80710 100%);
+            border: 1px solid #FF4D56;
+            box-shadow: 0 6px 0 #7A040A, 0 10px 20px rgba(0, 0, 0, 0.6);
+            transition: all 0.1s ease;
+        }
+
+        .btn-netflix:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-netflix:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #7A040A, 0 4px 10px rgba(0, 0, 0, 0.6);
+        }
+
+        .btn-control {
+            background: linear-gradient(180deg, #2D2D2D 0%, #1A1A1A 100%);
+            border: 1px solid #444;
+            box-shadow: 0 5px 0 #0A0A0A, 0 8px 15px rgba(0, 0, 0, 0.5);
+            transition: transform 0.08s ease;
+        }
+
+        .btn-control:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #0A0A0A;
+            background: #E50914;
+            border-color: #FF6B72;
+        }
+
+        /* Canvas Container */
+        #game-wrapper {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+        }
+
+        canvas {
+            background: radial-gradient(circle at center, #221f1f 0%, #0d0d0d 100%);
+            border-radius: 16px;
+            border: 2px solid #2F2F2F;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.9), inset 0 0 60px rgba(229, 9, 20, 0.08);
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Animations */
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        .animate-pulse-slow {
+            animation: pulseSlow 2.5s infinite ease-in-out;
+        }
+        ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  border: 1px solid #e7e7e7;
+  background-color: #f3f3f3;
+}
+
+ul li a {
+  display: block;
+  color: #666666;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+
+ul li a:hover:not(.active) {
+  background-color: #dddddd;
+}
+
+ul li a.active {
+  background-color: #04AA6D;
+}
+
+    </style>
+</head>
+<body>
+<ul>
+  <li><a class="active" href="index.html">Home</a></li>
+  <li><a href="series.html">barbie move</a></li>
+  <li><a href="game.html">game</a></li>
+    <li><a class="active" href="FreeRein.html">Free Rein</a></li>
+</ul>
+    <!-- Top Header / HUD -->
+    <header class="w-full max-w-4xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between z-10">
+        <div class="flex items-center gap-2">
+            <!-- Custom SVG Netflix-style Ribbon 'N' Icon -->
+            <svg class="w-7 h-7 sm:w-8 sm:h-8 drop-shadow-md" viewBox="0 0 100 100" fill="none">
+                <rect width="100" height="100" rx="18" fill="#000000"/>
+                <path d="M26 82V18H40L60 56V18H74V82H60L40 44V82H26Z" fill="#E50914"/>
+            </svg>
+            <h1 class="font-netflix text-2xl sm:text-3xl tracking-wider text-white">
+                BINGE <span class="text-[#E50914]">DASH</span>
+            </h1>
+        </div>
+
+        <!-- Score & Lives HUD -->
+        <div class="flex items-center gap-3 sm:gap-6 bg-[#1F1F1F] border border-[#333] px-3 sm:px-5 py-1.5 rounded-full shadow-lg">
+            <div class="flex flex-col items-center">
+                <span class="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Episodes</span>
+                <span id="score-display" class="font-netflix text-xl sm:text-2xl text-white leading-none">0</span>
+            </div>
+            <div class="h-6 w-[1px] bg-gray-700"></div>
+            <div class="flex flex-col items-center">
+                <span class="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Best</span>
+                <span id="highscore-display" class="font-netflix text-xl sm:text-2xl text-[#E50914] leading-none">0</span>
+            </div>
+            <div class="h-6 w-[1px] bg-gray-700"></div>
+            <div class="flex items-center gap-1" id="lives-display" aria-label="Lives">
+                <!-- Hearts injected via JS -->
+            </div>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="sound-btn" class="p-2.5 rounded-full bg-[#1F1F1F] border border-[#333] hover:border-[#E50914] text-white transition" title="Toggle Sound">
+            <svg id="sound-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+            </svg>
+            <svg id="sound-off-icon" class="w-5 h-5 hidden text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+            </svg>
+        </button>
+    </header>
+
+    <!-- Main Game Canvas Area -->
+    <main id="game-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start / Game Over Overlay Screen -->
+        <div id="overlay-screen" class="absolute inset-2 sm:inset-4 rounded-2xl bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20 border border-[#E50914]/40">
+            <div class="mb-2 px-3 py-1 rounded-full bg-[#E50914]/20 border border-[#E50914] text-[#E50914] text-xs font-bold uppercase tracking-widest">
+                Netflix Original Arcade
+            </div>
+            
+            <h2 id="overlay-title" class="font-netflix text-5xl sm:text-7xl text-white netflix-text-glow mb-2">
+                NETFLIX BINGE DASH
+            </h2>
+            
+            <p id="overlay-subtitle" class="text-gray-300 text-sm sm:text-base max-w-md mb-6 leading-relaxed">
+                Catch hit shows (<span class="text-white font-semibold">Stranger Things, Squid Game, Wednesday, One Piece</span>) &amp; Popcorn! Dodge <span class="text-[#E50914] font-semibold">Buffering Wheels</span> &amp; <span class="text-yellow-400 font-semibold">Spoilers</span>!
+            </p>
+
+            <!-- Final Stats Box (Hidden on initial start) -->
+            <div id="final-stats" class="hidden bg-[#1A1A1A] border border-gray-800 rounded-xl p-4 mb-6 w-full max-w-xs">
+                <p class="text-xs uppercase tracking-widest text-gray-400 mb-1">Total Episodes Binged</p>
+                <p id="final-score" class="font-netflix text-5xl text-[#E50914]">0</p>
+                <p id="new-record-badge" class="hidden text-xs text-yellow-400 font-bold mt-1">★ NEW BINGE RECORD! ★</p>
+            </div>
+
+            <!-- Legend / Powerups Guide -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-7 w-full max-w-md text-xs">
+                <div class="bg-[#181818] p-2.5 rounded-xl border border-gray-800 flex flex-col items-center">
+                    <span class="text-2xl mb-1">🍿</span>
+                    <span class="font-bold text-white">+10 Pts</span>
+                    <span class="text-gray-400 text-[10px]">Hit Shows</span>
+                </div>
+                <div class="bg-[#181818] p-2.5 rounded-xl border border-gray-800 flex flex-col items-center">
+                    <span class="text-2xl mb-1">⏭️</span>
+                    <span class="font-bold text-emerald-400">Skip Intro</span>
+                    <span class="text-gray-400 text-[10px]">2x Speed &amp; Pts</span>
+                </div>
+                <div class="bg-[#181818] p-2.5 rounded-xl border border-gray-800 flex flex-col items-center">
+                    <span class="text-2xl mb-1">⏳</span>
+                    <span class="font-bold text-[#E50914]">Buffering</span>
+                    <span class="text-gray-400 text-[10px]">Lose 1 Life</span>
+                </div>
+            </div>
+
+            <button id="start-btn" class="btn-netflix animate-pulse-slow text-white font-netflix text-2xl sm:text-3xl px-10 py-3.5 rounded-xl tracking-widest cursor-pointer flex items-center gap-3">
+                <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <span id="start-btn-text">PLAY NOW</span>
+            </button>
+            
+            <p class="text-gray-500 text-xs mt-4">
+                Use <span class="text-gray-300 font-semibold">Left / Right Arrows</span>, <span class="text-gray-300 font-semibold">Drag</span>, or <span class="text-gray-300 font-semibold">Buttons Below</span>
+            </p>
+        </div>
+    </main>
+
+    <!-- Bottom External Arcade Controls (Outside Canvas) -->
+    <footer class="w-full max-w-lg mx-auto px-4 pb-4 pt-1 flex items-center justify-center gap-4 z-10">
+        <button id="btn-left" class="btn-control flex-1 py-3.5 sm:py-4 rounded-2xl flex items-center justify-center text-white active:scale-95" aria-label="Move Left">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </button>
+
+        <button id="btn-right" class="btn-control flex-1 py-3.5 sm:py-4 rounded-2xl flex items-center justify-center text-white active:scale-95" aria-label="Move Right">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * NETFLIX BINGE DASH
+         * Single-file HTML5 Canvas Arcade Game with Tone.js Web Audio Synthesis
+         */
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameWrapper = document.getElementById('game-wrapper');
+        const overlayScreen = document.getElementById('overlay-screen');
+        const overlayTitle = document.getElementById('overlay-title');
+        const overlaySubtitle = document.getElementById('overlay-subtitle');
+        const finalStats = document.getElementById('final-stats');
+        const finalScoreEl = document.getElementById('final-score');
+        const newRecordBadge = document.getElementById('new-record-badge');
+        const startBtn = document.getElementById('start-btn');
+        const startBtnText = document.getElementById('start-btn-text');
+        const scoreDisplay = document.getElementById('score-display');
+        const highscoreDisplay = document.getElementById('highscore-display');
+        const livesDisplay = document.getElementById('lives-display');
+        const soundBtn = document.getElementById('sound-btn');
+        const soundOnIcon = document.getElementById('sound-on-icon');
+        const soundOffIcon = document.getElementById('sound-off-icon');
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+
+        // --- Audio Engine (Tone.js) ---
+        let soundEnabled = true;
+        let audioInitialized = false;
+        let synth, bassSynth;
+
+        function initAudio() {
+            if (audioInitialized) return;
+            try {
+                Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.4 }
+                }).toDestination();
+                synth.volume.value = -8;
+
+                bassSynth = new Tone.MembraneSynth().toDestination();
+                bassSynth.volume.value = -6;
+                audioInitialized = true;
+            } catch (e) {
+                console.warn("Audio initialization deferred:", e);
+            }
+        }
+
+        // Play iconic "Ta-Dum!" inspired sound on start
+        function playTaDum() {
+            if (!soundEnabled || !audioInitialized) return;
+            const now = Tone.now();
+            bassSynth.triggerAttackRelease("C2", "8n", now);
+            bassSynth.triggerAttackRelease("G1", "4n", now + 0.16);
+            synth.triggerAttackRelease(["C4", "G4", "C5"], "4n", now + 0.16);
+        }
+
+        function playCatchSound(isPowerup = false) {
+            if (!soundEnabled || !audioInitialized) return;
+            const now = Tone.now();
+            if (isPowerup) {
+                synth.triggerAttackRelease("E5", "16n", now);
+                synth.triggerAttackRelease("G5", "16n", now + 0.07);
+                synth.triggerAttackRelease("C6", "8n", now + 0.14);
+            } else {
+                synth.triggerAttackRelease("A5", "16n", now);
+            }
+        }
+
+        function playHitSound() {
+            if (!soundEnabled || !audioInitialized) return;
+            const now = Tone.now();
+            bassSynth.triggerAttackRelease("F1", "8n", now);
+            synth.triggerAttackRelease(["C3", "Db3"], "8n", now);
+        }
+
+        soundBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundOnIcon.classList.toggle('hidden', !soundEnabled);
+            soundOffIcon.classList.toggle('hidden', soundEnabled);
+        });
+
+        // --- Game State & Configuration ---
+        let gameState = 'MENU'; // 'MENU', 'PLAYING', 'GAMEOVER'
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('netflix_binge_highscore') || '0', 10);
+        let lives = 3;
+        let maxLives = 3;
+        let gameSpeedMultiplier = 1;
+        let skipIntroTimer = 0; // Frames remaining for "Skip Intro" 2x multiplier
+        let screenShake = 0;
+        let lastTime = 0;
+        let spawnTimer = 0;
+
+        highscoreDisplay.textContent = highScore;
+
+        // Player Object (Cinema Popcorn Bucket / Netflix Catcher)
+        const player = {
+            x: 0,
+            y: 0,
+            width: 84,
+            height: 54,
+            speed: 560, // pixels per second
+            vx: 0,
+            targetX: null
+        };
+
+        // Input State
+        const keys = {
+            left: false,
+            right: false
+        };
+
+        // Entities & Particles
+        let fallingItems = [];
+        let particles = [];
+        let floatingTexts = [];
+        let bgLines = [];
+
+        // Show Catalog for Collectibles
+        const SHOW_ITEMS = [
+            { type: 'show', title: 'STRANGER', sub: 'THINGS', color: '#E50914', icon: '🚲', points: 10 },
+            { type: 'show', title: 'SQUID', sub: 'GAME', color: '#FF2A85', icon: '🦑', points: 15 },
+            { type: 'show', title: 'WEDNESDAY', sub: 'ADDAMS', color: '#9B51E0', icon: '🕷️', points: 15 },
+            { type: 'show', title: 'ONE PIECE', sub: 'PIRATES', color: '#F2994A', icon: '🏴‍☠️', points: 15 },
+            { type: 'show', title: 'THE WITCHER', sub: 'MONSTERS', color: '#56CCF2', icon: '🐺', points: 15 },
+            { type: 'popcorn', title: 'POPCORN', sub: 'SNACK', color: '#F2C94C', icon: '🍿', points: 25 },
+            { type: 'powerup', title: 'SKIP INTRO', sub: '2X BINGE!', color: '#27AE60', icon: '⏭️', points: 30 }
+        ];
+
+        const HAZARD_ITEMS = [
+            { type: 'buffer', title: 'BUFFERING', sub: '99%...', color: '#E50914', icon: '⏳' },
+            { type: 'spoiler', title: 'SPOILER!', sub: 'ALERT', color: '#F2C94C', icon: '⚠️' },
+            { type: 'areyouthere', title: 'STILL', sub: 'WATCHING?', color: '#EB5757', icon: '💤' }
+        ];
+
+        // --- Responsive Canvas Resizing ---
+        function resizeCanvas() {
+            const rect = gameWrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Logical dimensions
+            const logicalW = rect.width;
+            const logicalH = rect.height;
+
+            // Scale player width slightly for small mobile screens
+            player.width = Math.max(68, Math.min(92, logicalW * 0.16));
+            player.height = player.width * 0.65;
+            player.y = logicalH - player.height - 16;
+
+            if (player.x === 0 || player.x > logicalW - player.width) {
+                player.x = (logicalW - player.width) / 2;
+            }
+
+            // Re-init background vertical cinema light streaks
+            bgLines = [];
+            for (let i = 0; i < 14; i++) {
+                bgLines.push({
+                    x: Math.random() * logicalW,
+                    y: Math.random() * logicalH,
+                    len: 60 + Math.random() * 140,
+                    speed: 60 + Math.random() * 120,
+                    alpha: 0.04 + Math.random() * 0.08
+                });
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- UI Helpers ---
+        function updateLivesUI() {
+            livesDisplay.innerHTML = '';
+            for (let i = 0; i < maxLives; i++) {
+                const active = i < lives;
+                const heart = document.createElement('span');
+                heart.className = `text-base sm:text-lg transition-transform duration-300 ${active ? 'scale-100 opacity-100' : 'scale-75 opacity-25 grayscale'}`;
+                heart.textContent = '❤️';
+                livesDisplay.appendChild(heart);
+            }
+        }
+
+        function createFloatingText(x, y, text, color = '#FFFFFF') {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                alpha: 1,
+                vy: -65
+            });
+        }
+
+        function createParticles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const speed = 80 + Math.random() * 180;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 3 + Math.random() * 4,
+                    color,
+                    alpha: 1,
+                    decay: 1.5 + Math.random()
+                });
+            }
+        }
+
+        // --- Game Lifecycle ---
+        function startGame() {
+            initAudio();
+            playTaDum();
+
+            score = 0;
+            lives = 3;
+            gameSpeedMultiplier = 1;
+            skipIntroTimer = 0;
+            fallingItems = [];
+            particles = [];
+            floatingTexts = [];
+            spawnTimer = 0;
+
+            const logicalW = gameWrapper.getBoundingClientRect().width;
+            player.x = (logicalW - player.width) / 2;
+            player.targetX = null;
+
+            scoreDisplay.textContent = '0';
+            updateLivesUI();
+
+            gameState = 'PLAYING';
+            overlayScreen.classList.add('hidden');
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            let isNewRecord = false;
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('netflix_binge_highscore', highScore.toString());
+                highscoreDisplay.textContent = highScore;
+                isNewRecord = true;
+            }
+
+            overlayTitle.textContent = 'ARE YOU STILL WATCHING?';
+            overlaySubtitle.textContent = 'Your binge session was interrupted by buffering & spoilers!';
+            finalStats.classList.remove('hidden');
+            finalScoreEl.textContent = score;
+            newRecordBadge.classList.toggle('hidden', !isNewRecord);
+            startBtnText.textContent = 'BINGE AGAIN';
+
+            overlayScreen.classList.remove('hidden');
+        }
+
+        // --- Spawning Logic ---
+        function spawnEntity() {
+            const logicalW = gameWrapper.getBoundingClientRect().width;
+            const margin = 40;
+            const x = margin + Math.random() * (logicalW - margin * 2);
+
+            // Probability increases for hazards as score climbs
+            const hazardChance = Math.min(0.45, 0.22 + (score / 1200));
+            const isHazard = Math.random() < hazardChance;
+
+            if (isHazard) {
+                const template = HAZARD_ITEMS[Math.floor(Math.random() * HAZARD_ITEMS.length)];
+                fallingItems.push({
+                    ...template,
+                    isHazard: true,
+                    x,
+                    y: -50,
+                    radius: 26,
+                    vy: (190 + Math.random() * 90) * gameSpeedMultiplier,
+                    rotation: 0,
+                    rotSpeed: (Math.random() - 0.5) * 4
+                });
+            } else {
+                // Slightly rarer chance for Skip Intro powerup
+                let template;
+                if (Math.random() < 0.12) {
+                    template = SHOW_ITEMS.find(i => i.type === 'powerup');
+                } else {
+                    const normals = SHOW_ITEMS.filter(i => i.type !== 'powerup');
+                    template = normals[Math.floor(Math.random() * normals.length)];
+                }
+
+                fallingItems.push({
+                    ...template,
+                    isHazard: false,
+                    x,
+                    y: -50,
+                    radius: 28,
+                    vy: (170 + Math.random() * 85) * gameSpeedMultiplier,
+                    rotation: 0,
+                    rotSpeed: (Math.random() - 0.5) * 1.5
+                });
+            }
+        }
+
+        // --- Update Loop ---
+        function update(dt) {
+            const logicalW = gameWrapper.getBoundingClientRect().width;
+            const logicalH = gameWrapper.getBoundingClientRect().height;
+
+            // Animate subtle vertical Netflix cinema light streaks
+            bgLines.forEach(line => {
+                line.y += line.speed * dt;
+                if (line.y > logicalH) {
+                    line.y = -line.len;
+                    line.x = Math.random() * logicalW;
+                }
+            });
+
+            if (screenShake > 0) {
+                screenShake = Math.max(0, screenShake - dt * 25);
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            // Difficulty progression
+            gameSpeedMultiplier = 1 + Math.min(1.4, score / 600);
+
+            // Skip Intro Power-up countdown
+            if (skipIntroTimer > 0) {
+                skipIntroTimer -= dt;
+            }
+
+            // Player Movement (Keyboard / Buttons)
+            const moveSpeed = player.speed * (skipIntroTimer > 0 ? 1.35 : 1);
+            if (keys.left) {
+                player.x -= moveSpeed * dt;
+                player.targetX = null;
+            }
+            if (keys.right) {
+                player.x += moveSpeed * dt;
+                player.targetX = null;
+            }
+
+            // Smooth pointer drag follow
+            if (player.targetX !== null) {
+                const desiredX = player.targetX - player.width / 2;
+                const diff = desiredX - player.x;
+                player.x += diff * Math.min(1, dt * 18);
+            }
+
+            // Clamp player within arena bounds
+            player.x = Math.max(8, Math.min(logicalW - player.width - 8, player.x));
+
+            // Spawn Timer
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnEntity();
+                spawnTimer = Math.max(0.32, 0.92 / gameSpeedMultiplier);
+            }
+
+            // Update Falling Items & Collision Detection
+            for (let i = fallingItems.length - 1; i >= 0; i--) {
+                const item = fallingItems[i];
+                item.y += item.vy * dt;
+                item.rotation += item.rotSpeed * dt;
+
+                // AABB / Circle-Rect Collision with Player Bucket
+                const closestX = Math.max(player.x, Math.min(item.x, player.x + player.width));
+                const closestY = Math.max(player.y, Math.min(item.y, player.y + player.height));
+                const dx = item.x - closestX;
+                const dy = item.y - closestY;
+                const hit = (dx * dx + dy * dy) < (item.radius * item.radius);
+
+                if (hit) {
+                    if (item.isHazard) {
+                        // Hazard Hit!
+                        playHitSound();
+                        lives--;
+                        updateLivesUI();
+                        screenShake = 10;
+                        createParticles(item.x, item.y, '#E50914', 20);
+                        createFloatingText(item.x, item.y - 10, item.title + '!', '#FF4D56');
+
+                        if (lives <= 0) {
+                            triggerGameOver();
+                            return;
+                        }
+                    } else {
+                        // Collectible Caught!
+                        if (item.type === 'powerup') {
+                            playCatchSound(true);
+                            skipIntroTimer = 6.0; // 6 seconds of 2X Binge mode
+                            createParticles(item.x, item.y, '#27AE60', 22);
+                            createFloatingText(item.x, item.y - 15, 'SKIP INTRO 2X!', '#4ADE80');
+                        } else {
+                            playCatchSound(false);
+                            createParticles(item.x, item.y, item.color, 14);
+                        }
+
+                        const multiplier = skipIntroTimer > 0 ? 2 : 1;
+                        const earned = item.points * multiplier;
+                        score += earned;
+                        scoreDisplay.textContent = score;
+                        createFloatingText(item.x, item.y - 10, `+${earned}`, multiplier > 1 ? '#4ADE80' : '#FFFFFF');
+                    }
+
+                    fallingItems.splice(i, 1);
+                    continue;
+                }
+
+                // Remove off-screen items
+                if (item.y - item.radius > logicalH) {
+                    fallingItems.splice(i, 1);
+                }
+            }
+
+            // Update Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.alpha -= p.decay * dt;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            // Update Floating Texts
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.alpha -= 1.1 * dt;
+                if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        // --- Rendering Loop ---
+        function draw() {
+            const logicalW = gameWrapper.getBoundingClientRect().width;
+            const logicalH = gameWrapper.getBoundingClientRect().height;
+
+            ctx.save();
+
+            // Apply Screen Shake if damaged
+            if (screenShake > 0) {
+                const sx = (Math.random() - 0.5) * screenShake;
+                const sy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            // Clear Canvas
+            ctx.clearRect(0, 0, logicalW, logicalH);
+
+            // Draw Background Cinema Red Streaks
+            bgLines.forEach(line => {
+                const grad = ctx.createLinearGradient(line.x, line.y, line.x, line.y + line.len);
+                grad.addColorStop(0, 'rgba(229, 9, 20, 0)');
+                grad.addColorStop(0.5, `rgba(229, 9, 20, ${line.alpha})`);
+                grad.addColorStop(1, 'rgba(229, 9, 20, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(line.x, line.y, 3, line.len);
+            });
+
+            // Draw Subtle Giant Watermark 'N' in Center
+            ctx.save();
+            ctx.font = `900 ${Math.min(logicalW, logicalH) * 0.45}px "Bebas Neue", sans-serif`;
+            ctx.fillStyle = 'rgba(229, 9, 20, 0.04)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('NETFLIX', logicalW / 2, logicalH / 2);
+            ctx.restore();
+
+            // Draw Skip Intro Active Aura Banner on Canvas
+            if (skipIntroTimer > 0 && gameState === 'PLAYING') {
+                ctx.save();
+                ctx.fillStyle = 'rgba(39, 174, 96, 0.15)';
+                ctx.fillRect(0, 0, logicalW, 34);
+                ctx.font = '800 13px Inter, sans-serif';
+                ctx.fillStyle = '#4ADE80';
+                ctx.textAlign = 'center';
+                ctx.fillText(`⏭️ SKIP INTRO ACTIVE: 2X EPISODES (${skipIntroTimer.toFixed(1)}s)`, logicalW / 2, 22);
+                ctx.restore();
+            }
+
+            // Draw Player (Cinema Binge Bucket with Netflix 'N' Emblem)
+            drawPlayer();
+
+            // Draw Falling Items (Show Cards & Hazards)
+            fallingItems.forEach(item => {
+                ctx.save();
+                ctx.translate(item.x, item.y);
+
+                if (item.type === 'buffer') {
+                    // Spinning Netflix Buffering Ring
+                    ctx.rotate(item.rotation * 2.5);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, item.radius, 0, Math.PI * 1.5);
+                    ctx.lineWidth = 5;
+                    ctx.strokeStyle = '#E50914';
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    ctx.rotate(-item.rotation * 2.5);
+                    ctx.font = '22px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('⏳', 0, 1);
+                } else {
+                    // Rounded Show / Hazard Thumbnail Card
+                    ctx.rotate(item.rotation * 0.25);
+                    const cardW = 58;
+                    const cardH = 66;
+
+                    // Card Shadow & Background
+                    ctx.shadowColor = item.isHazard ? 'rgba(229, 9, 20, 0.6)' : 'rgba(0, 0, 0, 0.7)';
+                    ctx.shadowBlur = 12;
+                    ctx.fillStyle = item.isHazard ? '#2B090C' : '#1C1C1C';
+                    roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 10);
+                    ctx.fill();
+
+                    // Card Border
+                    ctx.shadowBlur = 0;
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = item.color;
+                    ctx.stroke();
+
+                    // Top Mini 'N' Ribbon Tag
+                    ctx.fillStyle = '#E50914';
+                    ctx.fillRect(-cardW / 2 + 6, -cardH / 2 + 5, 4, 10);
+
+                    // Emoji Icon
+                    ctx.font = '24px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(item.icon, 0, -4);
+
+                    // Show Title Text
+                    ctx.font = '800 8px Inter, sans-serif';
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillText(item.title, 0, 18);
+
+                    ctx.font = '600 7px Inter, sans-serif';
+                    ctx.fillStyle = item.color;
+                    ctx.fillText(item.sub, 0, 26);
+                }
+
+                ctx.restore();
+            });
+
+            // Draw Particles
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Draw Floating Score Popups
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.font = '800 16px Inter, sans-serif';
+                ctx.fillStyle = ft.color;
+                ctx.textAlign = 'center';
+                ctx.shadowColor = '#000';
+                ctx.shadowBlur = 6;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            const { x, y, width, height } = player;
+
+            // Glow under catcher if Skip Intro is active
+            if (skipIntroTimer > 0) {
+                ctx.shadowColor = '#4ADE80';
+                ctx.shadowBlur = 20;
+            } else {
+                ctx.shadowColor = 'rgba(229, 9, 20, 0.5)';
+                ctx.shadowBlur = 15;
+            }
+
+            // Trapezoid Popcorn/Binge Bucket Body
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + width, y);
+            ctx.lineTo(x + width - 10, y + height);
+            ctx.lineTo(x + 10, y + height);
+            ctx.closePath();
+
+            const grad = ctx.createLinearGradient(x, y, x, y + height);
+            grad.addColorStop(0, '#E50914');
+            grad.addColorStop(1, '#8A040B');
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#FF6B72';
+            ctx.stroke();
+
+            // Rim Lip
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, x - 3, y - 4, width + 6, 8, 4);
+            ctx.fill();
+
+            // Center Black Badge with 'N'
+            const badgeR = 14;
+            const cx = x + width / 2;
+            const cy = y + height / 2 + 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
+            ctx.fillStyle = '#111111';
+            ctx.fill();
+
+            ctx.font = '900 18px "Bebas Neue", sans-serif';
+            ctx.fillStyle = '#E50914';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('N', cx, cy + 1);
+
+            ctx.restore();
+        }
+
+        // Utility for rounded rectangles
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        // --- Main Animation Frame Loop ---
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Controls & Event Listeners ---
+        startBtn.addEventListener('click', startGame);
+
+        // Keyboard Controls
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+            if ((e.key === ' ' || e.key === 'Enter') && gameState !== 'PLAYING') {
+                startGame();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+        });
+
+        // External Touch / Mouse Arcade Buttons
+        const bindHoldButton = (btn, dir) => {
+            const startHold = (e) => {
+                e.preventDefault();
+                keys[dir] = true;
+            };
+            const endHold = (e) => {
+                e.preventDefault();
+                keys[dir] = false;
+            };
+            btn.addEventListener('mousedown', startHold);
+            btn.addEventListener('mouseup', endHold);
+            btn.addEventListener('mouseleave', endHold);
+            btn.addEventListener('touchstart', startHold, { passive: false });
+            btn.addEventListener('touchend', endHold, { passive: false });
+            btn.addEventListener('touchcancel', endHold, { passive: false });
+        };
+
+        bindHoldButton(btnLeft, 'left');
+        bindHoldButton(btnRight, 'right');
+
+        // Direct Canvas Touch / Mouse Dragging
+        function handlePointerMove(clientX) {
+            if (gameState !== 'PLAYING') return;
+            const rect = canvas.getBoundingClientRect();
+            player.targetX = clientX - rect.left;
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (e.buttons === 1) handlePointerMove(e.clientX);
+        });
+        canvas.addEventListener('mousedown', (e) => handlePointerMove(e.clientX));
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) handlePointerMove(e.touches[0].clientX);
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) handlePointerMove(e.touches[0].clientX);
+        }, { passive: true });
+
+        // Initialize on Window Load
+        window.onload = function () {
+            resizeCanvas();
+            updateLivesUI();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
